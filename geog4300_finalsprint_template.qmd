@@ -114,5 +114,43 @@ Your final analysis should include:
 
 Your goal is not simply to find a statistically significant relationship. Rather, you should use geographic data, maps, and statistical analysis to develop an evidence-based argument about the environmental characteristics associated with the distribution of Australia's carnivorous marsupials.
 
+Can environmental variables predict the spatial distribution of brush-tailed phascogale? What variable is the best predictor?
+
 ## Your work goes below!
+
+Can environmental variables predict the spatial distribution of brush-tailed phascogale? What variable is the best predictor?
+
+```{r}
+library(tidyverse)
+library(lmtest)
+library(sjPlot)
+library(tmap)
+library(sf)
+
+obs <- read_csv("data/species_count_inat.csv") %>%
+  mutate(SA4_CODE21 = as.character(SA4_CODE21))
+
+env <- read_csv("data/Australia_SA4_Environmental_data_2001_2024.csv") %>%
+  mutate(SA4_CODE21 = as.character(SA4_CODE21))
+
+bounds <- read_sf("data/australia_level4_boundaries.gpkg") %>% 
+  mutate(SA4_CODE21 = as.character(SA4_CODE21))
+
+data <- env %>%
+  left_join(obs,by="SA4_CODE21") %>%
+  left_join(bounds,by="SA4_CODE21")
+
+#phascogale <- tm_shape(data) +
+#  tm_dots("Brush-tailed Phascogale")
+#phascogale
+
+model <- lm(`Brush-tailed Phascogale`~temp_mean_c+precip_annual_mm+ndvi_mean+elevation_mean_m+builtup_pct,data=data)
+tab_model(model)
+
+```
+
+I got caught up trying to figure out how to join the geopackage to the environmental data and observations. The SA4 codes were characters in one dataset and doubles in the other. I did some gymnastics to get the dataset itself but I still can't map it, the tmap line runs but doesn't render any plots. I suspect I joined the data wrong and messed up the geometry. Making the model took me 5 minutes but then going back to try and map the variables took the rest of the time. So I have no visuals. But I have a model!
+
+The model is very bad. r2 is 0.055 indicating that this model describes 5% of the variance in phascogales. None of the variables are statistically significant, the closest is NDVI (p=.157) but the confidence interval for NDVI is -24 to 147, which includes zero, so there is really no relationship there according to this model. It could be positive or negative. All other variables are insignificant and all of them include zero in their CIs. If I had more time, I would look at a few things: assess the other species and see if any of them are correlated with the environment, and split the data into climate zones (desert, etc.) and rerun the model for each zone to see if it's just the heterogeneity of the environment when using all of Australia that is dampening the relationships. A conclusion that I could draw from my model is that brush tailed phascogales don't show any patterns of activity that can be associated with environmental variables. If they did, it would likely be vegetation-related. 
+
 
